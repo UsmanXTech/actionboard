@@ -1,0 +1,8 @@
+Northwind Logistics & Warehouse Weekly Standup
+
+[09:02] Elena: Morning team. Dock 4 scanner battery replacements arrived, so Marcus will swap out the Dock 4 barcode scanner batteries today — urgent so afternoon receiving isn't delayed.
+[09:04] Marcus: Will do right after this call. Also, the cold-storage temperature alert threshold looked off yesterday; Devon needs to verify the cold-storage sensor calibration by Dec 4.
+[09:05] Devon: Yeah, I noticed that too. Action item: I'll export the November spoilage log and share it with Finance by Friday.
+[09:07] Priya: Quick reminder from Procurement—we still haven't renewed the pallet wrap supplier contract. Someone must review the pallet wrap vendor quote by end of week.
+[09:09] Elena: Good catch. Let's also make sure we test the backup label printer on Packing Line 2 next Monday, low priority since Line 1 is healthy.
+[09:11] Marcus: Before I forget, Devon will update the forklift inspection checklist in the breakroom binder by 2026-12-08.

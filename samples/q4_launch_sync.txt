@@ -1,0 +1,10 @@
+Northwind Traders - Q4 Catalog Launch Sync
+Date: Nov 30
+
+Alex: Hey everyone, thanks for hopping on. Quick heads up, the holiday catalog page still has broken pricing badges on mobile so Priya will fix the mobile pricing badge CSS by Friday, that is urgent before we send the email blast.
+Priya: Yep, on it. Also, we noticed the checkout promo code NORTHWIND20 wasn't applying to bundles. I'll audit the promo discount rules and push a patch by Dec 3.
+Sam: Wait, before we publish anything, someone needs to update the shipping cutoff banner on the homepage with the December deadlines. Can we make sure that gets done next Monday?
+Jordan: I can take the shipping banner? Actually no, I'm swamped with vendor invoices—Sam, can you handle the homepage shipping banner?
+Sam: Fine, I'll update the shipping cutoff banner next Monday. Also, Jordan will send the final Q4 inventory spreadsheet to the fulfillment partner by tomorrow, that's a blocker for warehouse staging.
+Alex: Great. Oh, one low priority item whenever we get a breather: someone should clean up the archived draft SKUs from the staging database. Doesn't need an owner right now.
+Jordan: Sounds good, and I'll also schedule the post-launch QA retrospective for Dec 10.

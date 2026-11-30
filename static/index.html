@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ActionBoard — Meeting Notes to Task Board</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">AB</div>
+        <div>
+          <h1 class="app-title">ActionBoard</h1>
+          <p class="app-subtitle">Paste meeting notes — get a task board in seconds.</p>
+        </div>
+      </div>
+      <div id="modeBadge" class="mode-badge mode-heuristic" role="status" aria-live="polite">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span id="modeBadgeText">Checking extraction mode…</span>
+      </div>
+    </header>
+
+    <ol class="steps-strip" aria-label="How it works">
+      <li><span class="step-num" aria-hidden="true">1</span> Paste notes or upload a .txt file</li>
+      <li><span class="step-num" aria-hidden="true">2</span> Extract tasks</li>
+      <li><span class="step-num" aria-hidden="true">3</span> Track them on the board</li>
+    </ol>
+
+    <main class="main-grid">
+      <section class="surface-card input-card" aria-labelledby="input-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="input-heading" class="section-title">Meeting Notes</h2>
+            <p class="section-caption">One input, one click — your tasks appear on the board below.</p>
+          </div>
+          <div class="toolbar-controls">
+            <label class="sr-only" for="sampleSelect">Load sample transcript</label>
+            <select id="sampleSelect" class="tonal-select">
+              <option value="">Load sample…</option>
+            </select>
+
+            <label for="fileInput" class="pill-btn pill-tonal upload-label">
+              Upload .txt
+            </label>
+            <input id="fileInput" type="file" accept=".txt,text/plain" class="sr-only" />
+          </div>
+        </div>
+
+        <div id="attachedFileBar" class="attached-file hidden" aria-live="polite">
+          <span>Attached file: <strong id="attachedFileName"></strong></span>
+          <button id="clearFileBtn" type="button" class="text-btn">Remove</button>
+        </div>
+
+        <div class="field-group">
+          <label for="meetingTitle" class="field-label">Meeting title (optional)</label>
+          <input
+            id="meetingTitle"
+            type="text"
+            class="text-input"
+            maxlength="200"
+            placeholder="e.g. Q4 Product Launch Sync"
+          />
+        </div>
+
+        <div class="field-group">
+          <label for="notesInput" class="field-label">Notes or transcript</label>
+          <textarea
+            id="notesInput"
+            class="notes-textarea"
+            rows="7"
+            placeholder="Paste messy meeting notes here… e.g. 'Priya will fix the mobile pricing badge CSS by Friday — urgent!'"
+          ></textarea>
+        </div>
+
+        <div id="errorBanner" class="banner banner-error hidden" role="alert"></div>
+        <div id="statusBanner" class="banner banner-info hidden" role="status" aria-live="polite"></div>
+
+        <div class="input-actions">
+          <button id="extractBtn" type="button" class="pill-btn pill-primary pill-large">
+            <span id="extractSpinner" class="spinner hidden" aria-hidden="true"></span>
+            <span id="extractBtnLabel">Extract tasks</span>
+          </button>
+          <button id="clearNotesBtn" type="button" class="pill-btn pill-outlined">Clear notes</button>
+        </div>
+      </section>
+
+      <section class="board-section" aria-labelledby="board-heading">
+        <div class="board-header">
+          <div>
+            <h2 id="board-heading" class="section-title">Task Board</h2>
+            <p class="section-caption">Drag cards between columns or edit details inline. Changes save automatically.</p>
+          </div>
+          <button id="toggleAddTaskBtn" type="button" class="pill-btn pill-tonal">+ Add task</button>
+        </div>
+
+        <form id="manualTaskForm" class="surface-card manual-form hidden">
+          <div class="manual-form-grid">
+            <div class="field-group">
+              <label for="manualTitle" class="field-label">Task title *</label>
+              <input id="manualTitle" type="text" class="text-input" required maxlength="300" placeholder="What needs to get done?" />
+            </div>
+            <div class="field-group">
+              <label for="manualOwner" class="field-label">Owner</label>
+              <input id="manualOwner" type="text" class="text-input" maxlength="120" placeholder="e.g. Alex" />
+            </div>
+            <div class="field-group">
+              <label for="manualDue" class="field-label">Due date</label>
+              <input id="manualDue" type="date" class="text-input" />
+            </div>
+            <div class="field-group">
+              <label for="manualPriority" class="field-label">Priority</label>
+              <select id="manualPriority" class="text-input">
+                <option value="High">High</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+          </div>
+          <div class="manual-form-actions">
+            <button type="submit" class="pill-btn pill-primary">Save task</button>
+            <button id="cancelManualBtn" type="button" class="pill-btn pill-outlined">Cancel</button>
+          </div>
+        </form>
+
+        <div class="kanban-grid">
+          <div class="kanban-column" data-status="To Do">
+            <div class="column-header">
+              <h3 class="column-title">To Do</h3>
+              <span class="count-pill" data-count-for="To Do">0</span>
+            </div>
+            <div class="column-dropzone" data-dropzone="To Do"></div>
+          </div>
+
+          <div class="kanban-column" data-status="Doing">
+            <div class="column-header">
+              <h3 class="column-title">Doing</h3>
+              <span class="count-pill" data-count-for="Doing">0</span>
+            </div>
+            <div class="column-dropzone" data-dropzone="Doing"></div>
+          </div>
+
+          <div class="kanban-column" data-status="Done">
+            <div class="column-header">
+              <h3 class="column-title">Done</h3>
+              <span class="count-pill" data-count-for="Done">0</span>
+            </div>
+            <div class="column-dropzone" data-dropzone="Done"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="surface-card summary-card" aria-labelledby="summary-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="summary-heading" class="section-title">Markdown Summary</h2>
+            <p class="section-caption">Live export of your current board.</p>
+          </div>
+          <div class="toolbar-controls">
+            <button id="copySummaryBtn" type="button" class="pill-btn pill-tonal">Copy summary</button>
+            <button id="downloadSummaryBtn" type="button" class="pill-btn pill-primary">Download .md</button>
+          </div>
+        </div>
+        <pre id="summaryPreview" class="summary-preview summary-empty">No tasks yet — extract tasks from your notes and your Markdown summary will appear here.</pre>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

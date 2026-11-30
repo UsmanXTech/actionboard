@@ -1,0 +1,16 @@
+services:
+  actionboard:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - actionboard-data:/data
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - ACTIONBOARD_DB=/data/actionboard.db
+      - PORT=8000
+
+volumes:
+  actionboard-data:

@@ -1,0 +1,8 @@
+Customer Support Escalation & Portal Redesign Retro
+
+Sam: Honestly the ticket spike on Monday caught us off guard. First up, Jordan will draft the new self-service return policy FAQ by Dec 3 so Tier 1 agents stop getting flooded.
+Jordan: Definitely. Also Maya needs to triage the 14 open billing dispute tickets by tomorrow — those are high priority because refunds are waiting.
+Maya: Got it, I'm clearing those out first thing. On the portal redesign, Alex will prototype the order-status timeline widget next Monday.
+Alex: Sure thing, and somebody should create a canned macro for carrier weather delays before Friday, no specific owner assigned yet.
+Sam: I'll schedule a 30-minute training session with the weekend support crew by end of week.
+Jordan: Last minor item, nice to have later: Sam will archive the legacy 2024 helpdesk tags in the admin panel.
