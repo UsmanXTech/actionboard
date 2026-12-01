@@ -3,7 +3,7 @@
 **Project:** ActionBoard
 **Repo:** https://github.com/UsmanXTech/actionboard (branch `main`, commit `b8b72eb`)
 **Event:** GDG DevFest Buildathon — "Agents of Change"
-**Checked:** 1 Dec 2026 (~03:15 PKT)
+**Checked:** 1 Dec 2026 (~08:15 PKT)
 
 ## What it is
 
@@ -26,7 +26,7 @@ exported as a Markdown summary. Everything persists in SQLite.
 |---|---|
 | Public repo (main, commit `b8b72eb`) | ✅ Ready |
 | Automated tests — 63/63 green | ✅ Ready (suite green per project state; re-run owned by the parallel test agent) |
-| Demo video (30-second script in `DEMO.md`: Q4 sample → exactly 6 tasks) | ⏳ In progress — being recorded by a parallel agent into `~/workspace/actionboard/demo/`. Checked 1 Dec ~03:15 PKT: **no `demo/` directory and no `.mp4` exists yet** |
+| Demo video (30-second script in `DEMO.md`: Q4 sample → exactly 6 tasks) | ✅ Ready — `demo/actionboard-demo-30s.mp4`, exactly 30.0 s, 1280×800 H.264, 25 fps, 1.35 MB, real browser capture (verified with ffprobe) |
 | Deployed link | ❌ BLOCKED — pending the user's deploy pick: Render / Fly.io / VPS |
 | Google Cloud credits proof | ❌ BLOCKED — pending the user's fresh Discord credits link |
 
@@ -52,7 +52,7 @@ exported as a Markdown summary. Everything persists in SQLite.
 - `Dockerfile` — **reviewed line by line, no syntax errors found.**
   `python:3.12-slim`, non-root `appuser`, `/data` owned by the app user,
   deps installed before app code (layer caching), `EXPOSE $PORT`,
-  `CMD ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}"]`.
+  `CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}"]` (fixed 1 Dec, commit `1b129a3`: `exec` added so uvicorn is PID 1).
 - `.env.example` — present and sane: `GEMINI_API_KEY` placeholder,
   `PORT=8000`, `ACTIONBOARD_DB=/data/actionboard.db`. No real `.env` file
   exists in the repo (no key committed).
@@ -70,9 +70,7 @@ exported as a Markdown summary. Everything persists in SQLite.
    claiming "deploys with one command", run `docker compose up --build`
    once on a machine with Docker and confirm the app answers on the mapped
    port.
-2. **`sh -c` without `exec` in the Dockerfile CMD.** `sh` stays PID 1 and
-   forwards signals poorly; container stop can take the full 10 s timeout.
-   Minor — consider `CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}"]`.
+2. **`sh -c` without `exec` in the Dockerfile CMD — FIXED 1 Dec (commit `1b129a3`).** CMD now uses `exec uvicorn ...` so uvicorn is PID 1 and receives SIGTERM directly.
 3. **`env_file: required: false`** in Compose needs Docker Compose v2.24+.
    Fine on current Docker Desktop / Render / Fly, but an old Compose
    install would reject the file.
@@ -112,5 +110,4 @@ Server started with `ACTIONBOARD_DB=/tmp/actionboard-smoke.db`
    in the submission.
 2. **Fresh Google Cloud credits link from Discord** — for the credits proof
    and to test Gemini live mode (`GEMINI_API_KEY`) end-to-end.
-3. **Demo video** — confirm the `.mp4` lands in
-   `~/workspace/actionboard/demo/` and re-check this file's status line.
+3. **Demo video** — ✅ done: `demo/actionboard-demo-30s.mp4`, exactly 30.0 s, verified with ffprobe.
