@@ -31,7 +31,7 @@ as a Markdown summary. Everything persists in SQLite.
 
 | Item | Status |
 |---|---|
-| Public repo (main) | ✅ Ready (commit hash updated below after the push) |
+| Public repo (main, commit `9c022c5`) | ✅ Ready — pushed 1 Dec 2026 ~08:50 PKT; `git status` clean, remote matches local |
 | Automated tests — **92/92 green** | ✅ Ready — full suite re-run 1 Dec 2026 ~08:40 PKT (63 original + 1 ADK smoke + 28 new workflow/API tests), 0 failures |
 | Demo video (30-second script in `DEMO.md`: Q4 sample → exactly 6 tasks + 4-step activity panel) | ✅ Ready — `demo/actionboard-demo-30s.mp4`, re-recorded 1 Dec 2026 after the activity panel landed, real browser capture: exactly 30.000 s, 1280×800 H.264, 25 fps, 518,103 bytes, silent (verified with ffprobe) |
 | Multi-agent workflow (ADK) + activity panel + honest AI/Local labels | ✅ Ready — `IMPLEMENTATION_PLAN.md` implemented; see `ANTIGRAVITY.md` |
