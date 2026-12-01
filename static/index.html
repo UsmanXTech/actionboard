@@ -86,6 +86,13 @@
         </div>
       </section>
 
+      <section id="activityPanel" class="surface-card activity-card" aria-labelledby="activity-heading">
+        <h2 id="activity-heading" class="section-title">Agent activity</h2>
+        <span id="activityModePill" class="count-pill hidden"></span>  <!-- "AI mode" | "Local mode" -->
+        <p id="activityEmpty" class="activity-empty">Run extraction to see the 4-step agent workflow (Planner → Extractor → Validator → Board Builder).</p>
+        <ol id="activityList" class="activity-list hidden" aria-live="polite"></ol>
+      </section>
+
       <section class="board-section" aria-labelledby="board-heading">
         <div class="board-header">
           <div>

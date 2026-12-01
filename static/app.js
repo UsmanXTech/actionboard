@@ -38,6 +38,10 @@
     summaryPreview: document.getElementById("summaryPreview"),
     copySummaryBtn: document.getElementById("copySummaryBtn"),
     downloadSummaryBtn: document.getElementById("downloadSummaryBtn"),
+    activityPanel: document.getElementById("activityPanel"),
+    activityModePill: document.getElementById("activityModePill"),
+    activityEmpty: document.getElementById("activityEmpty"),
+    activityList: document.getElementById("activityList"),
   };
 
   function showError(message) {
@@ -90,9 +94,64 @@
     const isGemini = mode === "gemini";
     els.modeBadge.classList.toggle("mode-gemini", isGemini);
     els.modeBadge.classList.toggle("mode-heuristic", !isGemini);
-    els.modeBadgeText.textContent = isGemini
-      ? "AI mode — Gemini 2.5 Flash"
-      : "Heuristic mode — set GEMINI_API_KEY for AI extraction";
+    els.modeBadgeText.textContent = isGemini ? "AI mode" : "Local mode";
+  }
+
+  function renderActivity(activity, mode) {
+    if (!els.activityList || !els.activityEmpty || !els.activityModePill) return;
+    const entries = Array.isArray(activity) ? activity : [];
+    if (entries.length === 0) {
+      els.activityModePill.textContent = "";
+      els.activityModePill.classList.add("hidden");
+      els.activityList.innerHTML = "";
+      els.activityList.classList.add("hidden");
+      els.activityEmpty.classList.remove("hidden");
+      return;
+    }
+    const isGemini = mode === "gemini";
+    els.activityModePill.textContent = isGemini ? "AI mode" : "Local mode";
+    els.activityModePill.classList.remove("hidden");
+    els.activityEmpty.classList.add("hidden");
+    els.activityList.innerHTML = "";
+    els.activityList.classList.remove("hidden");
+    for (const entry of entries) {
+      const item = document.createElement("li");
+      item.className = "activity-step";
+      item.dataset.step = String(entry.step);
+
+      const badge = document.createElement("span");
+      badge.className = "activity-step-badge";
+      badge.textContent = String(entry.step);
+      badge.setAttribute("aria-hidden", "true");
+
+      const body = document.createElement("div");
+      body.className = "activity-step-body";
+
+      const head = document.createElement("div");
+      head.className = "activity-step-head";
+
+      const agent = document.createElement("span");
+      agent.className = "activity-step-agent";
+      agent.textContent = entry.agent;
+
+      const chip = document.createElement("span");
+      chip.className = "activity-counts-chip";
+      chip.textContent = `${entry.tasks_in} in → ${entry.tasks_out} out`;
+
+      head.append(agent, chip);
+
+      const action = document.createElement("div");
+      action.className = "activity-step-action";
+      action.textContent = entry.action;
+
+      const detail = document.createElement("p");
+      detail.className = "activity-step-detail";
+      detail.textContent = entry.detail;
+
+      body.append(head, action, detail);
+      item.append(badge, body);
+      els.activityList.appendChild(item);
+    }
   }
 
   async function loadHealth() {
@@ -479,10 +538,8 @@
       }
 
       updateModeBadge(result.mode);
-      const modeLabel =
-        result.mode === "gemini"
-          ? "Gemini 2.5 Flash (AI mode)"
-          : "Heuristic mode (set GEMINI_API_KEY for AI extraction)";
+      renderActivity(result.activity, result.mode);
+      const modeLabel = result.mode === "gemini" ? "AI mode" : "Local mode";
       showStatus(
         `Extracted ${result.count} task${result.count === 1 ? "" : "s"} using ${modeLabel}.`
       );

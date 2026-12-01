@@ -15,7 +15,6 @@ from db import (
     VALID_PRIORITIES,
     VALID_STATUSES,
     create_task,
-    create_tasks_bulk,
     delete_task,
     init_db,
     list_tasks,
@@ -23,11 +22,11 @@ from db import (
 )
 from extractor import (
     ExtractionError,
-    extract_tasks,
     get_active_mode,
     validate_due_date,
     validate_priority,
 )
+from workflow import run_extraction_workflow_async
 from summary import generate_markdown_summary
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -128,7 +127,7 @@ def get_samples() -> list[dict[str, str]]:
 
 
 @app.post("/api/extract")
-def extract_from_notes(payload: ExtractRequest) -> dict[str, Any]:
+async def extract_from_notes(payload: ExtractRequest) -> dict[str, Any]:
     notes = payload.notes.strip()
     if not notes:
         raise HTTPException(
@@ -138,19 +137,14 @@ def extract_from_notes(payload: ExtractRequest) -> dict[str, Any]:
     meeting_title = _clean_optional_str(payload.meeting_title)
 
     try:
-        mode, extracted = extract_tasks(notes=notes, meeting_title=meeting_title)
+        return await run_extraction_workflow_async(
+            notes=notes, meeting_title=meeting_title, persist=True
+        )
     except ExtractionError as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=str(exc),
         ) from exc
-
-    created = create_tasks_bulk(
-        extracted,
-        meeting_title=meeting_title,
-        source_mode=mode,
-    )
-    return {"mode": mode, "count": len(created), "tasks": created}
 
 
 @app.post("/api/extract-file")
@@ -190,19 +184,14 @@ async def extract_from_file(
         resolved_title = Path(filename).stem.replace("_", " ").replace("-", " ").strip()
 
     try:
-        mode, extracted = extract_tasks(notes=notes, meeting_title=resolved_title)
+        return await run_extraction_workflow_async(
+            notes=notes, meeting_title=resolved_title, persist=True
+        )
     except ExtractionError as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=str(exc),
         ) from exc
-
-    created = create_tasks_bulk(
-        extracted,
-        meeting_title=resolved_title,
-        source_mode=mode,
-    )
-    return {"mode": mode, "count": len(created), "tasks": created}
 
 
 @app.get("/api/tasks")

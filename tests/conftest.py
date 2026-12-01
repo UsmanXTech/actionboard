@@ -24,7 +24,13 @@ SAMPLES_DIR = Path(__file__).resolve().parent.parent / "samples"
 
 @pytest.fixture(autouse=True)
 def _force_heuristic_mode(monkeypatch):
-    """Never hit Gemini in tests: force the transparent heuristic extractor."""
+    """Never hit Gemini in tests: force the transparent heuristic extractor.
+
+    ADK's google-genai client reads GOOGLE_API_KEY first and GEMINI_API_KEY
+    second, so BOTH must be absent or the suite could silently flip into
+    AI mode (plan §2.5 / §8 risk 11).
+    """
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
 
 

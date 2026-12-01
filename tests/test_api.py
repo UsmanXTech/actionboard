@@ -1,8 +1,17 @@
 """API tests for every ActionBoard endpoint."""
 
+from pathlib import Path
+
 import pytest
 
 from conftest import create_task_via_api, sample_text
+
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+INDEX_HTML = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+APP_JS = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+ACTIVITY_KEYS = {"step", "agent", "action", "detail", "tasks_in", "tasks_out"}
+AGENTS_IN_ORDER = ["Planner", "Extractor", "Validator", "Board Builder"]
 
 SAMPLE_FILES = [
     "q4_launch_sync.txt",
@@ -285,3 +294,65 @@ def test_summary_counts_and_done_checkboxes(client):
     assert "## Doing (1)" in markdown
     assert "## Done (1)" in markdown
     _ = todo  # created for the board; counts asserted above
+
+
+# ---------------------------------------------------------------------------
+# API + UI wiring for the 4-step workflow (plan §12 item 6)
+# ---------------------------------------------------------------------------
+
+
+def _assert_activity_contract(activity, expected_counts=None):
+    assert len(activity) == 4
+    assert [e["step"] for e in activity] == [1, 2, 3, 4]
+    assert [e["agent"] for e in activity] == AGENTS_IN_ORDER
+    for entry in activity:
+        assert set(entry.keys()) == ACTIVITY_KEYS
+        assert isinstance(entry["action"], str) and entry["action"]
+        assert isinstance(entry["detail"], str) and entry["detail"]
+    if expected_counts is not None:
+        assert [(e["tasks_in"], e["tasks_out"]) for e in activity] == expected_counts
+
+
+def test_extract_returns_activity_contract(client):
+    response = client.post(
+        "/api/extract", json={"notes": sample_text("q4_launch_sync.txt")}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["mode"] == "heuristic"
+    assert body["count"] == 6
+    assert len(body["tasks"]) == 6
+    assert "activity" in body
+    _assert_activity_contract(
+        body["activity"], expected_counts=[(0, 18), (18, 7), (7, 6), (6, 6)]
+    )
+
+
+def test_extract_file_returns_activity_contract(client):
+    response = client.post(
+        "/api/extract-file",
+        files={"file": ("warehouse.txt", sample_text("warehouse_ops_standup.txt"), "text/plain")},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["mode"] == "heuristic"
+    assert body["count"] == 6
+    assert len(body["tasks"]) == 6
+    assert "activity" in body
+    _assert_activity_contract(
+        body["activity"], expected_counts=[(0, 15), (15, 6), (6, 6), (6, 6)]
+    )
+
+
+def test_static_index_has_activity_panel_ids():
+    assert 'id="activityPanel"' in INDEX_HTML
+    assert 'id="activityList"' in INDEX_HTML
+    assert 'id="activityModePill"' in INDEX_HTML
+
+
+def test_static_app_js_maps_modes_to_honest_labels():
+    # "gemini" -> "AI mode", "heuristic" -> "Local mode"; the fallback is
+    # never labelled as an AI agent.
+    assert '"gemini"' in APP_JS
+    assert '? "AI mode" : "Local mode"' in APP_JS
+    assert "renderActivity(result.activity, result.mode)" in APP_JS

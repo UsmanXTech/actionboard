@@ -1,23 +1,18 @@
-"""Single extraction agent for ActionBoard.
+"""Local heuristic extraction agent for ActionBoard.
 
-Uses Gemini 2.5 Flash via HTTPS when GEMINI_API_KEY is set, and falls back
-to a transparent local heuristic extractor when GEMINI_API_KEY is unset.
+AI mode is handled by the ADK pipeline (``workflow.py`` /
+``agent_runtime.py``); this module keeps the deterministic local
+heuristic extractor plus the shared validation/dedupe helpers used by
+both modes. When neither GOOGLE_API_KEY nor GEMINI_API_KEY is set, the
+transparent local heuristic extractor runs.
 """
 
 from __future__ import annotations
 
-import json
 import os
 import re
 from datetime import date, datetime, timedelta
 from typing import Any
-
-import requests
-
-GEMINI_ENDPOINT = (
-    "https://generativelanguage.googleapis.com/v1beta/models/"
-    "gemini-2.5-flash:generateContent"
-)
 
 VALID_PRIORITIES = {"High", "Medium", "Low"}
 
@@ -48,16 +43,18 @@ _WEEKDAY_MAP = {
 
 # Common non-person capitalized words that shouldn't be mistaken for owners.
 _NON_OWNER_WORDS = {
-    "Action", "After", "Also", "And", "Any", "Asap", "Before", "Build", "By",
-    "Can", "Check", "Create", "Dec", "December", "Deploy", "Draft", "Due",
-    "End", "Eod", "Eow", "Everyone", "Finalize", "Fix", "For", "Friday",
-    "High", "However", "Important", "In", "Item", "Jan", "January", "Low",
-    "Make", "Medium", "Monday", "Next", "No", "Nobody", "Notes", "Nov",
-    "November", "Ok", "On", "Owner", "Please", "Prepare", "Priority", "Review",
-    "Saturday", "Schedule", "Send", "Share", "Somebody", "Someone", "Status",
-    "Sunday", "Team", "Test", "Thanks", "The", "Then", "This", "Thursday",
-    "Today", "Todo", "Tomorrow", "Tuesday", "Update", "Urgent", "Wait", "We",
-    "Wednesday", "Week", "When", "You",
+    "Action", "After", "Agenda", "Also", "And", "Any", "Asap", "Attendees",
+    "Before", "Build", "By", "Can", "Check", "Create", "Date", "Dec",
+    "December", "Deploy", "Draft", "Due", "End", "Eod", "Eow", "Everyone",
+    "Finalize", "Fix", "For", "Friday", "High", "However", "Important",
+    "In", "Item", "Jan", "January", "Location", "Low", "Make", "Medium",
+    "Meeting", "Monday", "Next", "No", "Nobody", "Notes", "Nov",
+    "November", "Ok", "On", "Owner", "Participants", "Please", "Prepare",
+    "Priority", "Review", "Saturday", "Schedule", "Send", "Share",
+    "Somebody", "Someone", "Status", "Subject", "Summary", "Sunday",
+    "Team", "Test", "Thanks", "The", "Then", "This", "Thursday", "Time",
+    "Title", "Today", "Todo", "Tomorrow", "Topic", "Tuesday", "Update",
+    "Urgent", "Wait", "We", "Wednesday", "Week", "When", "You",
 }
 
 _ACTION_VERBS = (
@@ -87,7 +84,14 @@ class ExtractionError(RuntimeError):
 
 
 def get_active_mode() -> str:
-    """Return 'gemini' when GEMINI_API_KEY is configured, otherwise 'heuristic'."""
+    """Return 'gemini' when GOOGLE_API_KEY or GEMINI_API_KEY is set.
+
+    GOOGLE_API_KEY is the primary key; GEMINI_API_KEY is accepted as a
+    fallback alias (ADK's google-genai client prefers GOOGLE_API_KEY when
+    both are set). Otherwise return 'heuristic'.
+    """
+    if os.environ.get("GOOGLE_API_KEY", "").strip():
+        return "gemini"
     return "gemini" if os.environ.get("GEMINI_API_KEY", "").strip() else "heuristic"
 
 
@@ -154,80 +158,6 @@ def validate_tasks_payload(payload: Any) -> list[dict[str, Any]]:
             }
         )
     return validated
-
-
-def _strip_json_fences(raw_text: str) -> str:
-    text = raw_text.strip()
-    fence_match = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.DOTALL | re.IGNORECASE)
-    if fence_match:
-        return fence_match.group(1).strip()
-    return text
-
-
-def _build_gemini_prompt(notes: str, meeting_title: str | None, today: date) -> str:
-    title_line = f"Meeting title: {meeting_title.strip()}\n" if meeting_title and meeting_title.strip() else ""
-    return (
-        "You are a single-purpose meeting action-item extraction agent.\n"
-        f"Today's date is {today.isoformat()} ({today.strftime('%A')}).\n"
-        "Extract concrete, actionable tasks from the meeting notes below.\n"
-        "Return ONLY a valid JSON array (no markdown fences, no commentary) where each element is an object with:\n"
-        '- "title": concise, clear action item string\n'
-        '- "owner": string with the person responsible, or null if unassigned\n'
-        '- "due_date": resolved date in "YYYY-MM-DD" format relative to today, or null if no deadline is mentioned\n'
-        '- "priority": strictly one of "High", "Medium", or "Low"\n'
-        "If there are no actionable tasks, return [].\n\n"
-        f"{title_line}"
-        "Meeting notes:\n"
-        f"{notes.strip()}"
-    )
-
-
-def _extract_with_gemini(
-    notes: str,
-    meeting_title: str | None,
-    api_key: str,
-    today: date,
-) -> list[dict[str, Any]]:
-    prompt = _build_gemini_prompt(notes, meeting_title, today)
-    body = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "temperature": 0.1,
-            "responseMimeType": "application/json",
-        },
-    }
-    try:
-        response = requests.post(
-            GEMINI_ENDPOINT,
-            headers={
-                "Content-Type": "application/json",
-                "x-goog-api-key": api_key,
-            },
-            json=body,
-            timeout=30,
-        )
-    except requests.RequestException as exc:
-        raise ExtractionError(f"Failed to reach Gemini API: {exc}") from exc
-
-    if response.status_code >= 400:
-        detail = response.text[:300].strip()
-        raise ExtractionError(
-            f"Gemini API returned HTTP {response.status_code}: {detail}"
-        )
-
-    try:
-        data = response.json()
-        candidate_text = data["candidates"][0]["content"]["parts"][0]["text"]
-    except (ValueError, KeyError, IndexError, TypeError) as exc:
-        raise ExtractionError(f"Unexpected Gemini API response structure: {exc}") from exc
-
-    cleaned = _strip_json_fences(candidate_text)
-    try:
-        parsed = json.loads(cleaned)
-    except json.JSONDecodeError as exc:
-        raise ExtractionError(f"Gemini output was not valid JSON: {exc}") from exc
-
-    return validate_tasks_payload(parsed)
 
 
 def _parse_due_date_heuristic(text: str, today: date) -> tuple[str | None, str]:
@@ -530,7 +460,7 @@ def extract_with_heuristic(
     notes: str,
     today: date | None = None,
 ) -> list[dict[str, Any]]:
-    """Transparent local keyword/regex extractor used when GEMINI_API_KEY is unset."""
+    """Transparent local keyword/regex extractor used when no API key is set."""
     ref_date = today or date.today()
     tasks: list[dict[str, Any]] = []
     seen_titles: set[str] = set()
@@ -604,6 +534,8 @@ def _merge_duplicate_tasks(kept: dict[str, Any], other: dict[str, Any]) -> dict[
     merged = dict(kept)
     if len(other["title"].split()) > len(kept["title"].split()):
         merged["title"] = other["title"]
+    if not kept.get("source_quote") and other.get("source_quote"):
+        merged["source_quote"] = other["source_quote"]
     if not kept.get("owner") and other.get("owner"):
         merged["owner"] = other["owner"]
     kept_due, other_due = kept.get("due_date"), other.get("due_date")
@@ -642,12 +574,16 @@ def extract_tasks(
     meeting_title: str | None = None,
     today: date | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
-    """Run the single extraction agent and return (mode, validated_tasks)."""
-    ref_date = today or date.today()
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if api_key:
-        tasks = _extract_with_gemini(notes, meeting_title, api_key, ref_date)
-        return "gemini", dedupe_tasks(tasks)
+    """Run the extraction workflow and return (mode, validated_tasks).
 
-    tasks = extract_with_heuristic(notes, today=ref_date)
-    return "heuristic", dedupe_tasks(tasks)
+    Delegates to ``workflow.run_extraction_workflow(persist=False)`` via a
+    lazy import (``workflow`` imports helpers from this module, so a
+    top-level import would be circular — plan §8 risk 4). No DB side
+    effects: tasks are returned as 4-key dicts, never persisted.
+    """
+    from workflow import run_extraction_workflow
+
+    result = run_extraction_workflow(
+        notes, meeting_title=meeting_title, today=today, persist=False
+    )
+    return result["mode"], result["tasks"]
